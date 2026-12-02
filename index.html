@@ -21,17 +21,27 @@ table{width:100%;border-collapse:collapse;min-width:560px}td,th{text-align:left;
 <main>
 <section id="pinGate" class="panel">
  <h2>🔐 Welcome back!</h2>
- <p class="muted">Enter your private 4-digit PIN to unlock your money dashboard on this device.</p>
+ <p class="muted">Enter your account's shared 4-digit PIN to unlock your money dashboard.</p>
  <form id="pinForm">
   <label>Private PIN</label><input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" placeholder="••••" autocomplete="off" required>
   <button class="green">🔓 Unlock my dashboard</button>
  </form>
  <div id="pinMsg" class="muted"></div>
- <button class="blue" id="firstSetupBtn" type="button" hidden>First-time cloud setup / New device</button>
+ <button class="blue" id="firstSetupBtn" type="button" hidden>Connect this device / New device</button>
+</section>
+<section id="pinSetup" class="panel" hidden>
+ <h2>⭐ Create your account PIN</h2>
+ <p class="muted">Set one 4-digit PIN for your account. It will work on all devices after each device has been connected once.</p>
+ <form id="pinSetupForm">
+  <label>Create 4-digit PIN</label><input id="newPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" required>
+  <label>Confirm 4-digit PIN</label><input id="confirmPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" required>
+  <button class="green">🔐 Save my shared PIN</button>
+ </form>
+ <div id="setupMsg" class="muted"></div>
 </section>
 <section id="cloudSetup" class="panel" hidden>
- <h2>☁️ Connect your private cloud account</h2>
- <p class="muted">This is needed only the first time on this device. Use the Supabase account you already created. After connecting, you can unlock this device with your PIN.</p>
+ <h2>☁️ Connect this device to your private cloud account</h2>
+ <p class="muted">Sign in with your Supabase email and password once on this device. After that, use your shared PIN for everyday access.</p>
  <form id="login">
   <label>Email</label><input id="email" type="email" required autocomplete="username">
   <label>Password</label><input id="password" type="password" required autocomplete="current-password">
@@ -62,44 +72,74 @@ function fillCats(){ $('category').innerHTML=( $('type').value==='income'?income
 $('type').onchange=fillCats;fillCats();$('date').value=today;$('budgetCategory').innerHTML=expenseCats.map(c=>`<option>${c}</option>`).join('');
 function tab(name){document.querySelectorAll('.page').forEach(x=>x.hidden=x.id!==name);document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));if(name==='transactions')renderTx();if(name==='budgets')renderBudgets();if(name==='subs')renderSubs();}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-const PIN_KEY='money_adventure_pin_v1';
-function showPin(){ $('pinGate').hidden=false; $('cloudSetup').hidden=true; $('app').hidden=true; $('pinInput').value=''; $('pinMsg').textContent=''; $('firstSetupBtn').hidden=false; }
-function showCloudSetup(){ $('pinGate').hidden=true; $('cloudSetup').hidden=false; $('app').hidden=true; }
+function showPin(message=''){
+ $('pinGate').hidden=false;$('pinSetup').hidden=true;$('cloudSetup').hidden=true;$('app').hidden=true;
+ $('pinInput').value='';$('pinMsg').textContent=message;
+ $('firstSetupBtn').hidden=false;
+}
+function showPinSetup(){
+ $('pinGate').hidden=true;$('pinSetup').hidden=false;$('cloudSetup').hidden=true;$('app').hidden=true;
+ $('newPin').value='';$('confirmPin').value='';$('setupMsg').textContent='';
+}
+function showCloudSetup(){
+ $('pinGate').hidden=true;$('pinSetup').hidden=true;$('cloudSetup').hidden=false;$('app').hidden=true;
+}
+async function pinRequest(action,pin){
+ const {data,error}=await db.functions.invoke('account-pin',{body:{action,pin}});
+ if(error) throw new Error(error.message||'PIN service request failed');
+ if(data?.error) throw new Error(data.error);
+ return data;
+}
+async function routeAfterCloudLogin(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){showCloudSetup();return;}
+ user=session.user;
+ try{
+   const result=await pinRequest('status');
+   if(result.hasPin) showPin('Enter your shared account PIN.');
+   else showPinSetup();
+ }catch(err){showCloudSetup();$('authMsg').textContent='PIN service is not deployed/configured yet: '+err.message;}
+}
 async function init(){
  if(!window.supabase){$('pinMsg').textContent='Supabase library did not load. Check your internet connection.';return;}
- if(SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_')){$('pinMsg').textContent='Setup required: paste your Supabase Publishable key into the HTML code first.';return;}
+ if(SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_')){$('pinMsg').textContent='Setup required: paste your Supabase Publishable key into the code first.';return;}
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  const {data:{session}}=await db.auth.getSession();
- // Always show the PIN screen first. New devices can choose the explicit cloud setup link.
- showPin();
- if(session){user=session.user;$('firstSetupBtn').hidden=true;}
- else {$('firstSetupBtn').hidden=false;$('firstSetupBtn').textContent='First-time setup / Connect cloud account';}
- db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){user=null;$('app').hidden=true;showPin();$('firstSetupBtn').hidden=false;} });
+ if(session){user=session.user;await routeAfterCloudLogin();}
+ else showCloudSetup();
+ db.auth.onAuthStateChange((ev,s)=>{
+   if(ev==='SIGNED_OUT'){user=null;$('app').hidden=true;showCloudSetup();}
+ });
 }
-async function enter(u){user=u;$('pinGate').hidden=true;$('cloudSetup').hidden=true;$('app').hidden=false;$('userEmail').textContent=u.email;status('Loading your cloud data...');await load();renderAll();status('☁️ Connected. Your data is in your private cloud account.');}
+async function enter(u){
+ user=u;$('pinGate').hidden=true;$('pinSetup').hidden=true;$('cloudSetup').hidden=true;$('app').hidden=false;
+ $('userEmail').textContent=u.email;status('Loading your cloud data...');
+ await load();renderAll();status('☁️ Connected. Your data is in your private cloud account.');
+}
 $('login').onsubmit=async e=>{
  e.preventDefault();$('authMsg').textContent='Connecting...';
  const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
  if(error){$('authMsg').textContent=error.message;return;}
- user=data.user;
- if(!localStorage.getItem(PIN_KEY)){
-   const pin=prompt('Create a private 4-digit PIN for this device. Do not reuse your bank PIN.');
-   if(!/^\d{4}$/.test(pin||'')){await db.auth.signOut();$('authMsg').textContent='PIN must contain exactly four numbers (0–9). Please connect again.';return;}
-   localStorage.setItem(PIN_KEY,pin);
-   $('pinMsg').textContent='Your 4-digit PIN has been saved on this browser.';
- }
- showPin();$('pinMsg').textContent='Cloud account connected. Now unlock with your PIN.';
+ user=data.user;await routeAfterCloudLogin();
+};
+$('pinSetupForm').onsubmit=async e=>{
+ e.preventDefault();
+ const a=$('newPin').value,b=$('confirmPin').value;
+ if(!/^[0-9]{4}$/.test(a)){ $('setupMsg').textContent='PIN must be exactly four digits.';return; }
+ if(a!==b){$('setupMsg').textContent='The two PINs do not match.';return;}
+ $('setupMsg').textContent='Saving your shared PIN securely...';
+ try{await pinRequest('setup',a);showPin('Your account PIN is set. Use the same PIN on your other connected devices.');}
+ catch(err){$('setupMsg').textContent=err.message;}
 };
 $('pinForm').onsubmit=async e=>{
- e.preventDefault();const saved=localStorage.getItem(PIN_KEY),entered=$('pinInput').value;
- if(!saved){$('pinMsg').textContent='No PIN is set on this device. Choose First-time cloud setup.';return;}
- if(entered!==saved){$('pinMsg').textContent='Incorrect PIN. Try again.';return;}
- const {data:{session}}=await db.auth.getSession();
- if(!session){showCloudSetup();$('authMsg').textContent='Your cloud session expired. Connect your account again.';return;}
- await enter(session.user);
+ e.preventDefault();const pin=$('pinInput').value;
+ if(!/^[0-9]{4}$/.test(pin)){$('pinMsg').textContent='Enter exactly four digits.';return;}
+ $('pinMsg').textContent='Checking your PIN...';
+ try{await pinRequest('verify',pin);const {data:{session}}=await db.auth.getSession();if(!session){showCloudSetup();$('authMsg').textContent='Please connect this device to your cloud account again.';return;}await enter(session.user);}
+ catch(err){$('pinMsg').textContent=err.message;}
 };
 $('firstSetupBtn').onclick=showCloudSetup;
-$('backToPin').onclick=showPin;
+$('backToPin').onclick=()=>showPin();
 $('logout').onclick=async()=>{await db.auth.signOut();};
 
 async function load(){const [a,b]=await Promise.all([db.from('expense_transactions').select('*').order('date',{ascending:false}),db.from('expense_budgets').select('*').order('category')]);if(a.error||b.error){status((a.error||b.error).message,true);return;}transactions=a.data||[];budgets=b.data||[];}
