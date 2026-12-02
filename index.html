@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Expense Tracker</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#182230;--muted:#667085;--line:#e7ebf1;--accent:#635bff;--green:#159a72;--red:#df5263;--shadow:0 8px 28px rgba(20,30,55,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#171b32;color:white;padding:22px max(20px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}.brand span{color:#a9a4ff}.sub{font-size:12px;color:#c6c9d8}
+main{max-width:1180px;margin:26px auto;padding:0 18px 50px}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 15px}.muted{color:var(--muted);font-size:13px}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--accent);color:white;font-weight:650;cursor:pointer}button.secondary{background:#eef0ff;color:#4f46d8}button.ghost{background:#f1f3f7;color:#344054}button.danger{background:#fff0f1;color:#c63f50}button:hover{filter:brightness(.97)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}.metric-label{font-size:12px;color:var(--muted);font-weight:650}.metric{font-size:25px;font-weight:800;margin-top:7px;letter-spacing:-.6px}.metric-note{font-size:12px;color:var(--muted);margin-top:4px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-bottom:16px}.panel{margin-bottom:16px}.panel:last-child{margin-bottom:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}.tab{background:#eceef5;color:#475467}.tab.active{background:#25294a;color:#fff}
+form.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}label{display:block;font-size:12px;color:#475467;font-weight:650;margin-bottom:5px}input,select{width:100%;border:1px solid #dce1e9;border-radius:9px;padding:10px;background:#fff;color:var(--ink);outline:none}input:focus,select:focus{border-color:var(--accent)}.full{grid-column:1/-1}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}td strong{font-size:13px}.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#f0f1f6;color:#555d70;font-size:11px}.income{color:var(--green);font-weight:750}.expense{color:var(--red);font-weight:750}.empty{text-align:center;padding:28px;color:var(--muted)}
+.budget{margin:14px 0}.budget-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}.bar{height:9px;border-radius:10px;background:#edf0f5;overflow:hidden}.bar span{display:block;height:100%;border-radius:10px;background:var(--accent)}.bar span.over{background:var(--red)}
+.notice{background:#fff8e8;border:1px solid #f4e2b5;border-radius:12px;padding:12px;color:#795b19;font-size:13px;margin:10px 0}.subscription{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}.subscription:last-child{border:0}
+.chart{display:flex;align-items:end;gap:10px;height:155px;padding:10px 4px 0;border-bottom:1px solid var(--line)}.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:6px;min-width:0}.chart-bar{width:min(30px,75%);border-radius:6px 6px 0 0;background:#817bff;min-height:2px}.chart-label{font-size:10px;color:var(--muted)}.chart-value{font-size:9px;color:var(--muted)}
+.small-actions{display:flex;gap:5px}.small-actions button{padding:5px 8px;font-size:11px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}main{margin-top:18px}.metric{font-size:22px}}
+@media(max-width:420px){.cards{gap:8px}.card{padding:13px}.metric{font-size:19px}form.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style></head>
+<body>
+<header><div><div class="brand">✦ My <span>Expense Tracker</span></div><div class="sub">A clearer picture of where your money goes</div></div><div class="sub">Private • Saved on this device</div></header>
+<main>
+ <div class="topline"><div><h1>Good money habits start here.</h1><div class="muted">Your personal finance dashboard</div></div><div style="display:flex;gap:8px;align-items:center"><select id="currency" aria-label="Currency" style="width:auto"><option value="INR">INR · ₹ Indian Rupee</option></select><button id="exportBtn" class="secondary">Export CSV</button></div></div>
+ <section class="cards">
+  <div class="card"><div class="metric-label">TOTAL INCOME</div><div class="metric" id="incomeTotal">R0</div><div class="metric-note">This month</div></div>
+  <div class="card"><div class="metric-label">TOTAL SPENDING</div><div class="metric" id="expenseTotal">R0</div><div class="metric-note">This month</div></div>
+  <div class="card"><div class="metric-label">MONEY LEFT</div><div class="metric" id="balanceTotal">R0</div><div class="metric-note">Income minus spending</div></div>
+  <div class="card"><div class="metric-label">SAVINGS RATE</div><div class="metric" id="savingsRate">0%</div><div class="metric-note">Of this month's income</div></div>
+ </section>
+ <div class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="transactions">Transactions</button><button class="tab" data-tab="budgets">Budgets</button><button class="tab" data-tab="subscriptions">Subscriptions</button></div>
+ <section id="overview" class="tabpage">
+  <div class="layout">
+   <div class="panel"><div class="row"><h2>Spending by category</h2><span class="muted" id="monthLabel"></span></div><div id="categoryChart"></div></div>
+   <div class="panel"><h2>Monthly spending trend</h2><div id="monthlyChart" class="chart"></div><div class="muted" style="margin-top:10px">Last 6 months</div></div>
+  </div>
+  <div class="layout">
+   <div class="panel"><h2>Recent transactions</h2><div id="recentList"></div></div>
+   <div class="panel"><h2>Budget snapshot</h2><div id="budgetSnapshot"></div><button class="secondary" onclick="showTab('budgets')">Manage budgets</button></div>
+  </div>
+  <div class="panel"><h2>Subscription detective</h2><div class="muted">Recurring-looking payments are grouped by similar descriptions and amounts.</div><div id="subscriptionPreview"></div></div>
+ </section>
+ <section id="transactions" class="tabpage" hidden>
+  <div class="layout">
+   <div class="panel"><h2 id="formTitle">Add a transaction</h2><form id="transactionForm" class="grid">
+    <div><label for="type">Type</label><select id="type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+    <div><label for="amount">Amount</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="e.g. 250" required></div>
+    <div><label for="description">Description / merchant</label><input id="description" placeholder="e.g. Grocery store" required></div>
+    <div><label for="category">Category</label><select id="category"></select></div>
+    <div><label for="date">Date</label><input id="date" type="date" required></div>
+    <div><label for="recurring">Recurring payment?</label><select id="recurring"><option value="no">No</option><option value="yes">Yes — subscription / regular bill</option></select></div>
+    <div class="full"><button type="submit" id="saveTransaction">Add transaction</button> <button type="button" class="ghost" id="cancelEdit" hidden>Cancel edit</button></div>
+   </form></div>
+   <div class="panel"><h2>Quick tips</h2><p class="muted">• Add purchases as soon as you make them.</p><p class="muted">• Use the same merchant name for repeat payments.</p><p class="muted">• Mark subscriptions and regular bills as recurring.</p><div class="notice">Your information stays in this browser. It is not automatically synced to another device.</div></div>
+  </div>
+  <div class="panel"><div class="row"><h2>All transactions</h2><input id="filterText" placeholder="Search transactions…" style="max-width:230px"></div><div class="tablewrap" id="transactionTable"></div></div>
+ </section>
+ <section id="budgets" class="tabpage" hidden>
+  <div class="layout">
+   <div class="panel"><h2>Set a monthly budget</h2><form id="budgetForm" class="grid"><div><label for="budgetCategory">Category</label><select id="budgetCategory"></select></div><div><label for="budgetAmount">Monthly limit</label><input id="budgetAmount" type="number" min="1" step=".01" placeholder="e.g. 2000" required></div><div class="full"><button>Save budget</button></div></form></div>
+   <div class="panel"><h2>Budget guidance</h2><p class="muted">Choose realistic limits based on your income and essential costs. A budget is a guide, not a punishment.</p><div class="notice">A category turns red when spending goes over its monthly limit.</div></div>
+  </div>
+  <div class="panel"><h2>This month's budgets</h2><div id="budgetList"></div></div>
+ </section>
+ <section id="subscriptions" class="tabpage" hidden>
+  <div class="panel"><h2>Recurring payments to review</h2><p class="muted">This is a helper, not a bank-level subscription detector. It uses transactions you entered and recurring flags.</p><div id="subscriptionList"></div></div>
+  <div class="panel"><h2>Subscription check-up</h2><p>For each recurring payment, ask yourself:</p><p class="muted">Do I use it every month? Is there a cheaper plan? Am I paying for two services that do the same thing? Can I cancel before the next renewal?</p></div>
+ </section>
+</main><footer>My Expense Tracker • Your data stays in your browser • Export a CSV backup regularly</footer>
+<script>
+const categories=['Housing','Groceries','Food & Dining','Transport','Utilities','Shopping','Health','Entertainment','Subscriptions','Education','Travel','Personal Care','Family','Other','Salary','Freelance','Investment','Other Income'];
+const expenseCats=categories.slice(0,14), incomeCats=categories.slice(14);
+const $=id=>document.getElementById(id), today=new Date().toISOString().slice(0,10);
+let transactions=JSON.parse(localStorage.getItem('et_transactions')||'[]'), budgets=JSON.parse(localStorage.getItem('et_budgets')||'{}'), editingId=null;
+let currency='INR';localStorage.setItem('et_currency','INR');$('currency').value=currency;
+const symbol={INR:'₹'};
+function money(n){return symbol[currency]+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function save(){localStorage.setItem('et_transactions',JSON.stringify(transactions));localStorage.setItem('et_budgets',JSON.stringify(budgets))}
+function monthKey(d){return (d||'').slice(0,7)}
+function thisMonth(){return today.slice(0,7)}
+function monthTx(){return transactions.filter(t=>monthKey(t.date)===thisMonth())}
+function fillCategories(){let type=$('type').value,opts=type==='income'?incomeCats:expenseCats;$('category').innerHTML=opts.map(c=>`<option>${c}</option>`).join('')}
+function fillBudgetCats(){$('budgetCategory').innerHTML=expenseCats.map(c=>`<option>${c}</option>`).join('')}
+function suggestCategory(desc,type){let s=desc.toLowerCase();let rules=[[/netflix|spotify|disney|prime|youtube premium|subscription/,'Subscriptions'],[/uber|bolt|taxi|petrol|fuel|parking/,'Transport'],[/woolworths|checkers|pick n pay|spar|grocery|market/,'Groceries'],[/restaurant|takeaway|mcdonald|kfc|pizza|coffee/,'Food & Dining'],[/electric|water|internet|airtime|vodacom|mtn/,'Utilities'],[/rent|landlord|mortgage/,'Housing'],[/doctor|pharmacy|clinic/,'Health'],[/salary|payroll|wage/,'Salary']];for(let [re,c] of rules)if(re.test(s)&&((type==='income'&&incomeCats.includes(c))||(type==='expense'&&expenseCats.includes(c))))return c;return type==='income'?'Other Income':'Other'}
+$('type').addEventListener('change',fillCategories);$('description').addEventListener('blur',()=>{if(!$('category').dataset.touched)$('category').value=suggestCategory($('description').value,$('type').value)});$('category').addEventListener('change',()=>$('category').dataset.touched='1');$('description').addEventListener('input',()=>$('category').dataset.touched='');
+function showTab(name){document.querySelectorAll('.tabpage').forEach(p=>p.hidden=p.id!==name);document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='transactions')renderTransactions();if(name==='budgets')renderBudgets();if(name==='subscriptions')renderSubscriptions()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('date').value=today;fillCategories();fillBudgetCats();
+$('transactionForm').onsubmit=e=>{e.preventDefault();let t={id:editingId||String(Date.now()),type:$('type').value,amount:Number($('amount').value),description:$('description').value.trim(),category:$('category').value,date:$('date').value,recurring:$('recurring').value==='yes'};if(editingId)transactions=transactions.map(x=>x.id===editingId?t:x);else transactions.push(t);save();resetForm();renderAll()};
+function resetForm(){editingId=null;$('transactionForm').reset();$('date').value=today;$('formTitle').textContent='Add a transaction';$('saveTransaction').textContent='Add transaction';$('cancelEdit').hidden=true;$('category').dataset.touched='';fillCategories()}
+$('cancelEdit').onclick=resetForm;
+function editTx(id){let t=transactions.find(x=>x.id===id);if(!t)return;editingId=id;$('type').value=t.type;fillCategories();$('amount').value=t.amount;$('description').value=t.description;$('category').value=t.category;$('date').value=t.date;$('recurring').value=t.recurring?'yes':'no';$('formTitle').textContent='Edit transaction';$('saveTransaction').textContent='Save changes';$('cancelEdit').hidden=false;showTab('transactions');window.scrollTo({top:0,behavior:'smooth'})}
+function deleteTx(id){if(confirm('Delete this transaction?')){transactions=transactions.filter(t=>t.id!==id);save();renderAll()}}
+function renderTransactions(){let q=$('filterText').value.toLowerCase();let list=[...transactions].sort((a,b)=>b.date.localeCompare(a.date)).filter(t=>(t.description+' '+t.category+' '+t.date).toLowerCase().includes(q));$('transactionTable').innerHTML=list.length?`<table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th>Amount</th><th>Actions</th></tr></thead><tbody>${list.map(t=>`<tr><td>${t.date}</td><td><strong>${esc(t.description)}</strong>${t.recurring?' <span class="pill">Recurring</span>':''}</td><td><span class="pill">${esc(t.category)}</span></td><td>${t.type}</td><td class="${t.type}">${t.type==='income'?'+':'−'}${money(t.amount)}</td><td><div class="small-actions"><button class="secondary" onclick="editTx('${t.id}')">Edit</button><button class="danger" onclick="deleteTx('${t.id}')">Delete</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No transactions yet. Add your first one above.</div>'}
+$('filterText').oninput=renderTransactions;
+function totals(list){return list.reduce((a,t)=>{a[t.type]+=t.amount;return a},{income:0,expense:0})}
+function renderDashboard(){let ts=monthTx(),v=totals(ts),bal=v.income-v.expense;$('incomeTotal').textContent=money(v.income);$('expenseTotal').textContent=money(v.expense);$('balanceTotal').textContent=money(bal);$('balanceTotal').style.color=bal<0?'var(--red)':'var(--green)';$('savingsRate').textContent=(v.income?Math.round(bal/v.income*100):0)+'%';$('monthLabel').textContent=new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'});
+let cats={};ts.filter(t=>t.type==='expense').forEach(t=>cats[t.category]=(cats[t.category]||0)+t.amount);let entries=Object.entries(cats).sort((a,b)=>b[1]-a[1]);$('categoryChart').innerHTML=entries.length?entries.map(([c,n])=>`<div class="budget"><div class="budget-head"><span>${esc(c)}</span><strong>${money(n)}</strong></div><div class="bar"><span style="width:${Math.max(2,n/Math.max(...entries.map(x=>x[1]))*100)}%"></span></div></div>`).join(''):'<div class="empty">Add expenses to see your categories.</div>';
+let months=[];let d=new Date();for(let i=5;i>=0;i--){let x=new Date(d.getFullYear(),d.getMonth()-i,1);months.push(x.toISOString().slice(0,7))}let vals=months.map(m=>transactions.filter(t=>t.type==='expense'&&monthKey(t.date)===m).reduce((s,t)=>s+t.amount,0)),max=Math.max(1,...vals);$('monthlyChart').innerHTML=months.map((m,i)=>`<div class="chart-col"><div class="chart-value">${vals[i]?money(vals[i]):''}</div><div class="chart-bar" style="height:${Math.max(2,vals[i]/max*100)}%"></div><div class="chart-label">${new Date(m+'-01').toLocaleDateString(undefined,{month:'short'})}</div></div>`).join('');
+let recent=[...transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);$('recentList').innerHTML=recent.length?recent.map(t=>`<div class="subscription"><div><strong>${esc(t.description)}</strong><div class="muted">${t.date} · ${esc(t.category)}</div></div><strong class="${t.type}">${t.type==='income'?'+':'−'}${money(t.amount)}</strong></div>`).join(''):'<div class="empty">Your latest transactions will appear here.</div>';
+let bEntries=Object.entries(budgets);$('budgetSnapshot').innerHTML=bEntries.length?bEntries.slice(0,4).map(([c,limit])=>budgetLine(c,limit,cats[c]||0)).join(''):'<div class="empty">No budgets set yet.</div>';
+let subs=findSubscriptions();$('subscriptionPreview').innerHTML=subs.length?subs.slice(0,3).map(subscriptionLine).join(''):'<div class="empty">No recurring payments identified yet. Mark a transaction as recurring or enter the same merchant and amount regularly.</div>'}
+function budgetLine(c,limit,spent){let pct=spent/limit*100;return `<div class="budget"><div class="budget-head"><span>${esc(c)}</span><span>${money(spent)} / ${money(limit)}</span></div><div class="bar"><span class="${pct>100?'over':''}" style="width:${Math.min(100,pct)}%"></span></div></div>`}
+function renderBudgets(){let cats={};monthTx().filter(t=>t.type==='expense').forEach(t=>cats[t.category]=(cats[t.category]||0)+t.amount);let entries=Object.entries(budgets);$('budgetList').innerHTML=entries.length?entries.map(([c,n])=>`<div class="budget">${budgetLine(c,n,cats[c]||0)}<button class="danger" onclick="removeBudget('${c.replace(/'/g,"\\'")}')">Remove budget</button></div>`).join(''):'<div class="empty">Set your first monthly budget above.</div>'}
+$('budgetForm').onsubmit=e=>{e.preventDefault();budgets[$('budgetCategory').value]=Number($('budgetAmount').value);save();$('budgetAmount').value='';renderAll()};
+function removeBudget(c){delete budgets[c];save();renderAll()}
+function findSubscriptions(){let map={};transactions.filter(t=>t.type==='expense').forEach(t=>{let key=t.description.toLowerCase().trim()+'|'+t.amount;map[key]??={description:t.description,amount:t.amount,dates:[],flag:false};map[key].dates.push(t.date);map[key].flag ||= t.recurring});return Object.values(map).filter(x=>x.flag||x.dates.length>=2).sort((a,b)=>b.amount-a.amount)}
+function subscriptionLine(s){return `<div class="subscription"><div><strong>${esc(s.description)}</strong><div class="muted">${s.dates.length} payment(s) recorded${s.flag?' · marked recurring':' · repeated amount'}</div></div><div style="text-align:right"><strong>${money(s.amount)}</strong><div class="muted">per payment</div></div></div>`}
+function renderSubscriptions(){$('subscriptionList').innerHTML=findSubscriptions().length?findSubscriptions().map(subscriptionLine).join(''):'<div class="empty">No subscriptions found yet. Add recurring payments in Transactions to build your list.</div>'}
+function renderAll(){renderDashboard();renderTransactions();renderBudgets();renderSubscriptions()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('currency').onchange=()=>{currency=$('currency').value;localStorage.setItem('et_currency',currency);renderAll()};
+$('exportBtn').onclick=()=>{let rows=[['Date','Type','Description','Category','Amount','Recurring'],...transactions.map(t=>[t.date,t.type,t.description,t.category,t.amount,t.recurring?'Yes':'No'])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='expense-tracker-transactions.csv';a.click();URL.revokeObjectURL(a.href)};
+renderAll();
+</script></body></html>
