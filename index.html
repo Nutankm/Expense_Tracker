@@ -84,8 +84,9 @@ $('login').onsubmit=async e=>{
  user=data.user;
  if(!localStorage.getItem(PIN_KEY)){
    const pin=prompt('Create a private 4-digit PIN for this device. Do not reuse your bank PIN.');
-   if(!/^\\d{4}$/.test(pin||'')){await db.auth.signOut();$('authMsg').textContent='Please connect again and create a 4-digit PIN.';return;}
+   if(!/^\d{4}$/.test(pin||'')){await db.auth.signOut();$('authMsg').textContent='PIN must contain exactly four numbers (0–9). Please connect again.';return;}
    localStorage.setItem(PIN_KEY,pin);
+   $('pinMsg').textContent='Your 4-digit PIN has been saved on this browser.';
  }
  showPin();$('pinMsg').textContent='Cloud account connected. Now unlock with your PIN.';
 };
