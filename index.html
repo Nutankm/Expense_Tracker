@@ -70,8 +70,11 @@ async function init(){
  if(SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_')){$('pinMsg').textContent='Setup required: paste your Supabase Publishable key into the HTML code first.';return;}
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  const {data:{session}}=await db.auth.getSession();
- if(session){user=session.user;showPin();} else {showCloudSetup();}
- db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){user=null;$('app').hidden=true;showCloudSetup();}});
+ // Always show the PIN screen first. New devices can choose the explicit cloud setup link.
+ showPin();
+ if(session){user=session.user;$('firstSetupBtn').hidden=true;}
+ else {$('firstSetupBtn').hidden=false;$('firstSetupBtn').textContent='First-time setup / Connect cloud account';}
+ db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){user=null;$('app').hidden=true;showPin();$('firstSetupBtn').hidden=false;} });
 }
 async function enter(u){user=u;$('pinGate').hidden=true;$('cloudSetup').hidden=true;$('app').hidden=false;$('userEmail').textContent=u.email;status('Loading your cloud data...');await load();renderAll();status('☁️ Connected. Your data is in your private cloud account.');}
 $('login').onsubmit=async e=>{
